@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>れいの自習室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-ink:#12172a;
+    --bg-panel:#1c233d;
+    --lamp-gold:#f2b84b;
+    --lamp-gold-soft:#f2b84b33;
+    --paper:#eef1f8;
+    --dusk:#8791ab;
+    --note-bg:#fff3d2;
+    --note-ink:#4a3c1a;
+    --tape:#cdd8e8cc;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    margin:0;
+    padding:0;
+    height:100%;
+    background:var(--bg-ink);
+    overflow:hidden;
+    font-family:'Inter',sans-serif;
+  }
+
+  body{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+  }
+
+  /* ambient desk-lamp glow */
+  .glow{
+    position:absolute;
+    top:-20%;
+    left:50%;
+    transform:translateX(-50%);
+    width:120vw;
+    height:120vw;
+    max-width:1400px;
+    max-height:1400px;
+    background:radial-gradient(circle at 50% 0%, var(--lamp-gold-soft), transparent 55%);
+    pointer-events:none;
+  }
+
+  .grain{
+    position:absolute;
+    inset:0;
+    opacity:0.035;
+    pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .stage{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    z-index:2;
+  }
+
+  .day-label{
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:0.35em;
+    text-transform:uppercase;
+    font-size:13px;
+    color:var(--lamp-gold);
+    opacity:0.85;
+  }
+
+  .site-name{
+    position:fixed;
+    top:26px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:4;
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:clamp(15px, 2vw, 19px);
+    letter-spacing:0.08em;
+    color:var(--paper);
+    opacity:0.85;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .site-name::before,
+  .site-name::after{
+    content:"";
+    display:inline-block;
+    width:22px;
+    height:1px;
+    background:var(--lamp-gold);
+    opacity:0.6;
+  }
+
+  @media (max-width: 480px){
+    .site-name{ top:16px; font-size:14px; gap:6px; }
+    .site-name::before,
+    .site-name::after{ width:14px; }
+  }
+
+  .clock{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-optical-sizing:auto;
+    font-size:clamp(64px, 15vw, 190px);
+    color:var(--paper);
+    line-height:1;
+    letter-spacing:-0.01em;
+    display:flex;
+    align-items:baseline;
+    gap:0.02em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .clock .colon{
+    color:var(--lamp-gold);
+    animation:blink 2s steps(1) infinite;
+    padding:0 0.02em;
+  }
+
+  .clock .sec{
+    font-size:0.34em;
+    color:var(--dusk);
+    align-self:flex-end;
+    margin-bottom:0.18em;
+    margin-left:0.06em;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:500;
+  }
+
+  @keyframes blink{
+    0%, 45%{opacity:1;}
+    50%, 95%{opacity:0.15;}
+    100%{opacity:1;}
+  }
+
+  .date-line{
+    font-family:'Inter',sans-serif;
+    font-size:clamp(14px, 2vw, 20px);
+    color:var(--paper);
+    opacity:0.75;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .date-line .divider{
+    width:4px;
+    height:4px;
+    border-radius:50%;
+    background:var(--dusk);
+    display:inline-block;
+  }
+
+  /* --- trivia sticky note, smallest corner of the screen --- */
+  .note-wrap{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    z-index:5;
+    perspective:800px;
+  }
+
+  .note{
+    position:relative;
+    width:220px;
+    min-height:96px;
+    background:var(--note-bg);
+    color:var(--note-ink);
+    padding:14px 16px 12px;
+    border-radius:2px;
+    box-shadow:
+      0 10px 24px rgba(0,0,0,0.45),
+      0 2px 6px rgba(0,0,0,0.3);
+    transform:rotate(-2.5deg);
+    transform-origin:top left;
+    transition:transform 0.5s ease;
+    animation:settle 20s ease-in-out infinite;
+  }
+
+  .note-wrap:hover .note{
+    transform:rotate(0deg) scale(1.03);
+  }
+
+  .tape{
+    position:absolute;
+    top:-10px;
+    left:50%;
+    transform:translateX(-50%) rotate(-3deg);
+    width:56px;
+    height:20px;
+    background:var(--tape);
+    box-shadow:0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  .note-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:#8a7638;
+    margin-bottom:6px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  .note-eyebrow .n{
+    font-variant-numeric:tabular-nums;
+  }
+
+  .note-text{
+    font-family:'Fraunces', serif;
+    font-size:14px;
+    line-height:1.45;
+    font-weight:400;
+  }
+
+  .note-text.fade-out{
+    animation:fadeOut 0.35s ease forwards;
+  }
+  .note-text.fade-in{
+    animation:fadeIn 0.4s ease forwards;
+  }
+
+  @keyframes fadeOut{
+    to{opacity:0; transform:translateY(-4px);}
+  }
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(4px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  @keyframes settle{
+    0%{transform:rotate(-2.5deg);}
+    2%{transform:rotate(-1deg);}
+    4%{transform:rotate(-2.5deg);}
+    100%{transform:rotate(-2.5deg);}
+  }
+
+  .progress{
+    position:absolute;
+    left:16px;
+    right:16px;
+    bottom:8px;
+    height:2px;
+    background:rgba(74,60,26,0.15);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .progress-bar{
+    height:100%;
+    width:0%;
+    background:#8a7638;
+    animation:fill 20s linear infinite;
+  }
+  @keyframes fill{
+    from{width:0%;}
+    to{width:100%;}
+  }
+
+  @media (max-width: 480px){
+    .note-wrap{ bottom:14px; right:14px; }
+    .note{ width:168px; padding:12px 12px 10px; min-height:84px;}
+    .note-text{ font-size:12.5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .clock .colon{ animation:none; }
+    .note{ animation:none; }
+    .note-text.fade-out, .note-text.fade-in{ animation:none; }
+    .progress-bar{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="glow"></div>
+  <div class="grain"></div>
+
+  <div class="stage">
+    <div class="clock" id="clock">
+      <span id="hh">00</span><span class="colon">:</span><span id="mm">00</span><span class="sec" id="ss">00</span>
+    </div>
+    <div class="date-line" id="dateLine">
+      <span id="dateText">–</span>
+    </div>
+  </div>
+
+  <div class="note-wrap">
+    <div class="note">
+      <div class="tape"></div>
+      <div class="note-eyebrow">
+        <span>豆知識</span>
+      </div>
+      <div class="note-text" id="noteText">読み込み中…</div>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+  </div>
+
+<script>
+  // --- 時計 ---
+  const dayNames = ['日','月','火','水','木','金','土'];
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function updateClock(){
+    const now = new Date();
+    document.getElementById('hh').textContent = pad(now.getHours());
+    document.getElementById('mm').textContent = pad(now.getMinutes());
+    document.getElementById('ss').textContent = pad(now.getSeconds());
+
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    const day = dayNames[now.getDay()];
+
+    document.getElementById('dateText').textContent = `${y}年${m}月${d}日(${day})`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // --- 豆知識データベース(1000個以上、起動時にランダムな順番で表示) ---
+
+  // 1. 素数(1000未満、エラトステネスのふるい)
+  function sieve(limit){
+    const isComposite = new Array(limit + 1).fill(false);
+    const result = [];
+    for (let n = 2; n <= limit; n++){
+      if (!isComposite[n]){
+        result.push(n);
+        for (let k = n * n; k <= limit; k += n) isComposite[k] = true;
+      }
+    }
+    return result;
+  }
+  const primeFacts = sieve(999).map(p =>
+    `${p}は素数です。1と${p}自身以外では割り切れません。`
+  );
+
+  // 2. 平方数
+  const squareFacts = [];
+  for (let i = 1; i <= 100; i++) squareFacts.push(`${i}の2乗は${i*i}です。`);
+
+  // 3. 立方数
+  const cubeFacts = [];
+  for (let i = 1; i <= 50; i++) cubeFacts.push(`${i}の3乗は${i*i*i}です。`);
+
+  // 4. ローマ数字
+  function toRoman(num){
+    const map = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
+      [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+    let res = '';
+    for (const [v, s] of map){ while (num >= v){ res += s; num -= v; } }
+    return res;
+  }
+  const romanFacts = [];
+  for (let i = 1; i <= 100; i++) romanFacts.push(`${i}をローマ数字で表すと${toRoman(i)}です。`);
+
+  // 5. 2進数
+  const binaryFacts = [];
+  for (let i = 1; i <= 100; i++) binaryFacts.push(`${i}を2進数で表すと${i.toString(2)}です。`);
+
+  // 6. 16進数
+  const hexFacts = [];
+  for (let i = 1; i <= 100; i++) hexFacts.push(`${i}を16進数で表すと${i.toString(16).toUpperCase()}です。`);
+
+  // 7. フィボナッチ数列
+  const fibFacts = [];
+  { let a = 1, b = 1;
+    for (let i = 1; i <= 50; i++){
+      fibFacts.push(`フィボナッチ数列の${i}番目の数は${a}です。`);
+      [a, b] = [b, a + b];
+    }
+  }
+
+  // 8. 元素記号(118種類)
+  const elementData = [
+    "H|水素","He|ヘリウム","Li|リチウム","Be|ベリリウム","B|ホウ素","C|炭素","N|窒素","O|酸素","F|フッ素","Ne|ネオン",
+    "Na|ナトリウム","Mg|マグネシウム","Al|アルミニウム","Si|ケイ素","P|リン","S|硫黄","Cl|塩素","Ar|アルゴン","K|カリウム","Ca|カルシウム",
+    "Sc|スカンジウム","Ti|チタン","V|バナジウム","Cr|クロム","Mn|マンガン","Fe|鉄","Co|コバルト","Ni|ニッケル","Cu|銅","Zn|亜鉛",
+    "Ga|ガリウム","Ge|ゲルマニウム","As|ヒ素","Se|セレン","Br|臭素","Kr|クリプトン","Rb|ルビジウム","Sr|ストロンチウム","Y|イットリウム","Zr|ジルコニウム",
+    "Nb|ニオブ","Mo|モリブデン","Tc|テクネチウム","Ru|ルテニウム","Rh|ロジウム","Pd|パラジウム","Ag|銀","Cd|カドミウム","In|インジウム","Sn|スズ",
+    "Sb|アンチモン","Te|テルル","I|ヨウ素","Xe|キセノン","Cs|セシウム","Ba|バリウム","La|ランタン","Ce|セリウム","Pr|プラセオジム","Nd|ネオジム",
+    "Pm|プロメチウム","Sm|サマリウム","Eu|ユウロピウム","Gd|ガドリニウム","Tb|テルビウム","Dy|ジスプロシウム","Ho|ホルミウム","Er|エルビウム","Tm|ツリウム","Yb|イッテルビウム",
+    "Lu|ルテチウム","Hf|ハフニウム","Ta|タンタル","W|タングステン","Re|レニウム","Os|オスミウム","Ir|イリジウム","Pt|白金","Au|金","Hg|水銀",
+    "Tl|タリウム","Pb|鉛","Bi|ビスマス","Po|ポロニウム","At|アスタチン","Rn|ラドン","Fr|フランシウム","Ra|ラジウム","Ac|アクチニウム","Th|トリウム",
+    "Pa|プロトアクチニウム","U|ウラン","Np|ネプツニウム","Pu|プルトニウム","Am|アメリシウム","Cm|キュリウム","Bk|バークリウム","Cf|カリホルニウム","Es|アインスタイニウム","Fm|フェルミウム",
+    "Md|メンデレビウム","No|ノーベリウム","Lr|ローレンシウム","Rf|ラザホージウム","Db|ドブニウム","Sg|シーボーギウム","Bh|ボーリウム","Hs|ハッシウム","Mt|マイトネリウム","Ds|ダームスタチウム",
+    "Rg|レントゲニウム","Cn|コペルニシウム","Nh|ニホニウム","Fl|フレロビウム","Mc|モスコビウム","Lv|リバモリウム","Ts|テネシン","Og|オガネソン"
+  ];
+  const elementFacts = elementData.map((entry, i) => {
+    const [symbol, name] = entry.split('|');
+    return `元素記号${symbol}は${name}(原子番号${i+1})を表します。`;
+  });
+
+  // 9. 都道府県の行政の中心地
+  const prefectureData = [
+    ["北海道","札幌市"],["青森県","青森市"],["岩手県","盛岡市"],["宮城県","仙台市"],["秋田県","秋田市"],
+    ["山形県","山形市"],["福島県","福島市"],["茨城県","水戸市"],["栃木県","宇都宮市"],["群馬県","前橋市"],
+    ["埼玉県","さいたま市"],["千葉県","千葉市"],["東京都","新宿区"],["神奈川県","横浜市"],["新潟県","新潟市"],
+    ["富山県","富山市"],["石川県","金沢市"],["福井県","福井市"],["山梨県","甲府市"],["長野県","長野市"],
+    ["岐阜県","岐阜市"],["静岡県","静岡市"],["愛知県","名古屋市"],["三重県","津市"],["滋賀県","大津市"],
+    ["京都府","京都市"],["大阪府","大阪市"],["兵庫県","神戸市"],["奈良県","奈良市"],["和歌山県","和歌山市"],
+    ["鳥取県","鳥取市"],["島根県","松江市"],["岡山県","岡山市"],["広島県","広島市"],["山口県","山口市"],
+    ["徳島県","徳島市"],["香川県","高松市"],["愛媛県","松山市"],["高知県","高知市"],["福岡県","福岡市"],
+    ["佐賀県","佐賀市"],["長崎県","長崎市"],["熊本県","熊本市"],["大分県","大分市"],["宮崎県","宮崎市"],
+    ["鹿児島県","鹿児島市"],["沖縄県","那覇市"]
+  ];
+  const prefectureFacts = prefectureData.map(([pref, capital]) =>
+    `${pref}の行政の中心地は${capital}です。`
+  );
+
+  // 10. 世界の国と首都
+  const capitalData = [
+    ["アメリカ合衆国","ワシントンD.C."],["カナダ","オタワ"],["メキシコ","メキシコシティ"],["ブラジル","ブラジリア"],["アルゼンチン","ブエノスアイレス"],
+    ["チリ","サンティアゴ"],["ペルー","リマ"],["コロンビア","ボゴタ"],["ベネズエラ","カラカス"],["イギリス","ロンドン"],
+    ["フランス","パリ"],["ドイツ","ベルリン"],["イタリア","ローマ"],["スペイン","マドリード"],["ポルトガル","リスボン"],
+    ["オランダ","アムステルダム"],["ベルギー","ブリュッセル"],["スイス","ベルン"],["オーストリア","ウィーン"],["スウェーデン","ストックホルム"],
+    ["ノルウェー","オスロ"],["デンマーク","コペンハーゲン"],["フィンランド","ヘルシンキ"],["アイスランド","レイキャビク"],["アイルランド","ダブリン"],
+    ["ポーランド","ワルシャワ"],["チェコ","プラハ"],["スロバキア","ブラチスラバ"],["ハンガリー","ブダペスト"],["ルーマニア","ブカレスト"],
+    ["ブルガリア","ソフィア"],["ギリシャ","アテネ"],["ロシア","モスクワ"],["ウクライナ","キーウ"],["ベラルーシ","ミンスク"],
+    ["リトアニア","ビリニュス"],["ラトビア","リガ"],["エストニア","タリン"],["トルコ","アンカラ"],["中国","北京"],
+    ["韓国","ソウル"],["北朝鮮","平壌"],["モンゴル","ウランバートル"],["インド","ニューデリー"],["パキスタン","イスラマバード"],
+    ["バングラデシュ","ダッカ"],["スリランカ","スリジャヤワルダナプラコッテ"],["ネパール","カトマンズ"],["タイ","バンコク"],["ベトナム","ハノイ"],
+    ["ラオス","ビエンチャン"],["カンボジア","プノンペン"],["ミャンマー","ネピドー"],["マレーシア","クアラルンプール"],["シンガポール","シンガポール"],
+    ["インドネシア","ジャカルタ"],["フィリピン","マニラ"],["ブルネイ","バンダルスリブガワン"],["オーストラリア","キャンベラ"],["ニュージーランド","ウェリントン"],
+    ["フィジー","スバ"],["エジプト","カイロ"],["リビア","トリポリ"],["チュニジア","チュニス"],["アルジェリア","アルジェ"],
+    ["モロッコ","ラバト"],["スーダン","ハルツーム"],["エチオピア","アディスアベバ"],["ケニア","ナイロビ"],["タンザニア","ドドマ"],
+    ["ウガンダ","カンパラ"],["ナイジェリア","アブジャ"],["ガーナ","アクラ"],["セネガル","ダカール"],["南アフリカ","プレトリア"],
+    ["ジンバブエ","ハラレ"],["ザンビア","ルサカ"],["モザンビーク","マプト"],["マダガスカル","アンタナナリボ"],["サウジアラビア","リヤド"],
+    ["アラブ首長国連邦","アブダビ"],["イスラエル","エルサレム"],["イラン","テヘラン"],["イラク","バグダッド"],["シリア","ダマスカス"],
+    ["ヨルダン","アンマン"],["レバノン","ベイルート"],["クウェート","クウェートシティ"],["カタール","ドーハ"],["オマーン","マスカット"],
+    ["イエメン","サヌア"],["アフガニスタン","カブール"],["カザフスタン","アスタナ"],["ウズベキスタン","タシケント"],["キューバ","ハバナ"],
+    ["ジャマイカ","キングストン"],["ハイチ","ポルトープランス"],["ドミニカ共和国","サントドミンゴ"],["グアテマラ","グアテマラシティ"],["パナマ","パナマシティ"],
+    ["コスタリカ","サンホセ"],["エクアドル","キト"],["ボリビア","スクレ"],["ウルグアイ","モンテビデオ"],["パラグアイ","アスンシオン"]
+  ];
+  const capitalFacts = capitalData.map(([country, capital]) =>
+    `${country}の首都は${capital}です。`
+  );
+
+  // 11. 一般雑学(手作り、100個)
+  const generalFacts = [
+    "ハチミツは腐らない食品として知られ、何千年も前のものが遺跡から見つかっても食べられる状態だったことがある。",
+    "人間の脳は体重の約2%しかないが、消費エネルギーの約20%を使うとされる。",
+    "タコには心臓が3つあり、血液は銅を含むため青色をしている。",
+    "睡眠中に記憶が整理・定着されやすいとされ、勉強の後にしっかり眠ることは効果的だと言われる。",
+    "バナナは植物学的には「ベリー」に分類されるが、イチゴはベリーに分類されない。",
+    "富士山の初冠雪は例年9月〜10月ごろに観測されることが多い。",
+    "ノートに手書きすることは、タイピングより記憶の定着に効果的だという研究がある。",
+    "地球上の水のうち、人がすぐ使える淡水はごくわずかしかない。",
+    "コアラは1日のうち18〜20時間ほど眠って過ごすとされる。",
+    "「情けは人の為ならず」は本来、人に親切にすれば巡り巡って自分に返ってくる、という意味のことわざ。",
+    "「役不足」は本来、能力に対して役目が軽すぎることを指す言葉で、力不足とは逆の意味を持つ。",
+    "エベレストの標高は今も地殻変動によりわずかずつ変化していると考えられている。",
+    "光は真空中を1秒間に約30万キロメートル進む。",
+    "水は摂氏4度のときに密度が最大になる、やや特殊な性質を持つ。",
+    "アリの中には自分の体重の何十倍もの重さを持ち上げられる種類がいる。",
+    "虹は太陽を背にして見ると現れやすい現象である。",
+    "「情報」という言葉は明治時代に西洋の概念を訳すために作られた言葉の一つ。",
+    "海の色が青く見えるのは、水が赤い光を吸収しやすく青い光を散乱させやすいためとされる。",
+    "サボテンのとげは、実は葉が変化したものだと考えられている。",
+    "文字を声に出して読むと、黙読よりも記憶に残りやすいという研究がある。",
+    "1日は正確には24時間ちょうどではなく、わずかに変動している。",
+    "月は少しずつ地球から遠ざかっていると考えられている。",
+    "カメレオンが体色を変える主な理由は、周囲への保護色よりも感情表現やコミュニケーションのためとされる。",
+    "「五十音」は本来、仮名を50音に並べたもので、実際には重複や欠けがあり46音で構成される。",
+    "graphite(黒鉛)とdiamond(ダイヤモンド)はどちらも炭素だけでできているが、原子の結びつき方が異なる。",
+    "南極は地球上で最も乾燥した大陸の一つに数えられる。",
+    "ペンギンは鳥類だが飛ぶことができない代わりに、非常に速く泳ぐことができる。",
+    "日本語の「ありがとう」は「有り難し」、つまり「めったにない」という意味の言葉が語源とされる。",
+    "植物も光や重力の方向を感じ取り、成長の向きを変えることができる。",
+    "電卓の「%」ボタンは実は電卓が発明された当初はなかった機能である。",
+    "耳の中にある最も小さな骨(耳小骨)は、人体で最も小さい骨とされる。",
+    "指紋の模様は一卵性双生児でも異なるとされる。",
+    "植物の中には、夜になると葉を閉じて「眠る」ように見えるものがある。",
+    "レモンには電気を通す性質があり、簡易的な電池の実験に使われることがある。",
+    "図書館の司書資格を持つ人は「ライブラリアン」と呼ばれる。",
+    "動物の中には、鏡に映った自分を認識できる種が存在する。",
+    "「几帳面」という言葉は、もともと部屋の仕切りに使う几帳の柱の丁寧な仕上げに由来するとされる。",
+    "太陽系の惑星のうち、自転の向きが他と逆なのは金星である。",
+    "深呼吸をすると副交感神経が優位になり、リラックスしやすくなるとされる。",
+    "英語の「OK」の語源には諸説あるが、19世紀のアメリカで広まった略語がもとになったという説が有力とされる。",
+    "植物の葉が緑に見えるのは、光合成に使われない緑色の光を反射しているためである。",
+    "「squirrel(リス)」は英語学習者にとって発音が難しい単語の一つとしてよく挙げられる。",
+    "人間の骨は生まれたときは約300個あるが、成長とともに癒合して大人では約206個になる。",
+    "カタツムリは殻を背負って生まれてくるのではなく、殻ごと成長していく。",
+    "1オクターブは音の周波数がちょうど2倍になる関係を指す。",
+    "紙は繰り返しリサイクルできるが、繊維が短くなるため無限には再利用できない。",
+    "「几帳面」に対して「大雑把」という言葉は、細かい網目に対する粗い網目に由来するとされる。",
+    "台風と呼ばれる基準は主に発生する海域によって決まり、同じ現象でもハリケーンやサイクロンと呼び方が変わる。",
+    "植物の種子は、乾燥や低温に強い休眠状態で長期間生き延びられることがある。",
+    "人間の目は約1000万色を区別できるとする研究がある。",
+    "算盤(そろばん)は暗算能力の向上に役立つとされ、現在も学習教材として使われている。",
+    "「情けは人の為ならず」と似た構造の慣用句には、意味を誤解されやすいものがいくつかある。",
+    "地球の自転は少しずつ遅くなっており、うるう秒で調整されることがある。",
+    "クジラは哺乳類なので肺呼吸をしており、定期的に水面に上がって息をする。",
+    "電球を発明したのはエジソン一人ではなく、複数の発明家の研究が積み重なった結果とされる。",
+    "「ら抜き言葉」は文法的には誤用とされることが多いが、話し言葉では広く使われている。",
+    "アルファベットの中で最も使用頻度が高いとされる英字は「E」である。",
+    "植物の根は水だけでなく酸素も必要としており、水のやりすぎは根腐れの原因になることがある。",
+    "図形の内角の和は、三角形が180度、四角形が360度というように、辺の数が増えるごとに180度ずつ増える。",
+    "睡眠時間が極端に短いと、記憶力や集中力が低下しやすいことが多くの研究で示されている。",
+    "「サンドイッチ」という名前は、考案したとされるサンドイッチ伯爵の名前に由来する。",
+    "植物の光合成は二酸化炭素と水と光からデンプンと酸素を作り出す反応である。",
+    "ジャガイモは根ではなく、地下にできる茎(塊茎)の一種である。",
+    "人間の心臓は1日に約10万回拍動していると言われる。",
+    "「几帳面」や「大雑把」のように、道具の名前が性格を表す言葉に転じた例は日本語に多くある。",
+    "太陽の光が地球に届くまでには約8分20秒かかるとされる。",
+    "鉛筆の芯は鉛ではなく、黒鉛と粘土を混ぜて作られている。",
+    "アルミ缶はスチール缶に比べてリサイクルの際に必要なエネルギーが少ないとされる。",
+    "手のひらの皮膚には毛が生えないという特徴がある。",
+    "植物の年輪は、季節によって成長速度が異なるためにできる模様である。",
+    "「情報」「経済」「哲学」など、多くの学術用語は明治期に日本で翻訳語として作られた。",
+    "サメの多くは骨格が軟骨でできており、硬い骨を持たない。",
+    "地図の縮尺は「1:25000」のように表され、数字が大きいほど実際の距離との差が大きくなる。",
+    "1週間が7日であることは、古代から続く暦の慣習に由来するとされる。",
+    "人間の胃液は強い酸性で、金属を少しずつ溶かすほどの強さを持つとされる。",
+    "植物の中には、虫を捕まえて栄養にする食虫植物と呼ばれる種類がある。",
+    "算数の「九九」は中国から伝わったとされ、日本では奈良時代にはすでに存在していたと考えられている。",
+    "海水と真水では、真水のほうが凍る温度(氷点)が高い。",
+    "動物の冬眠中は体温や心拍数が大きく下がり、エネルギー消費が抑えられる。",
+    "文房具の「消しゴム」は、もともとパンが鉛筆の字を消すのに使われていたことに由来するとされる。",
+    "地球の大気の約78%は窒素が占めている。",
+    "「ことわざ」と「四字熟語」は似ているが、四字熟語の多くは中国の古典に由来する。",
+    "植物の花の色は、虫や鳥を引き寄せて受粉を助けてもらうための工夫の一つとされる。",
+    "「マラソン」という競技名は、古代ギリシャの故事に由来するとされる。",
+    "南半球では、季節が北半球とちょうど逆になる。",
+    "鏡に映る自分の姿は左右が逆に見えるが、上下は逆にならない理由は光の反射の仕組みにある。",
+    "植物の茎の中には、水や養分を運ぶ管が通っている。",
+    "「一石二鳥」ということわざに似た表現は、英語にも“kill two birds with one stone”という形で存在する。",
+    "算数で使う「＝(イコール)」の記号は16世紀のイギリスの数学者が考案したとされる。",
+    "雪の結晶はほとんどが六角形を基本とした形をしている。",
+    "「几帳面」という言葉のように、道具や建具から生まれた日本語の性格表現は少なくない。",
+    "地球には毎年数万個もの隕石のかけらが降り注いでいるとされるが、その多くは非常に小さい。",
+    "図書館の分類法の一つ「日本十進分類法」は、本を10個の大きな分野に分けて整理する仕組みである。",
+    "動物の目の位置は、草食動物は視野を広げるため横向き、肉食動物は距離感をつかむため前向きにあることが多い。",
+    "「几帳面」の対義語としてよく使われる「ずぼら」は、江戸時代の言葉に由来すると言われる。",
+    "植物の中には、種子が風に乗って遠くまで運ばれるように羽根のような形を持つものがある。",
+    "算数の「割合」や「比」の考え方は、料理のレシピや地図の縮尺など日常のさまざまな場面で使われている。",
+    "海の満ち引き(潮汐)は、主に月と太陽の引力によって起こる現象である。",
+    "「日進月歩」は、日ごと月ごとに進歩していく様子を表す四字熟語である。",
+    "人間の体温は季節や時間帯によっても、わずかに変動することが知られている。"
+  ];
+
+  // --- 全カテゴリを統合してランダムな順番に並べる ---
+  let trivia = [
+    ...primeFacts, ...squareFacts, ...cubeFacts, ...romanFacts,
+    ...binaryFacts, ...hexFacts, ...fibFacts, ...elementFacts,
+    ...prefectureFacts, ...capitalFacts, ...generalFacts
+  ];
+
+  function shuffle(arr){
+    for (let i = arr.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  shuffle(trivia);
+
+  let idx = 0;
+  const noteText = document.getElementById('noteText');
+  const progressBar = document.getElementById('progressBar');
+
+  function renderTrivia(){
+    noteText.textContent = trivia[idx];
+  }
+  renderTrivia();
+
+  function restartProgress(){
+    progressBar.style.animation = 'none';
+    void progressBar.offsetWidth;
+    progressBar.style.animation = null;
+  }
+
+  function nextTrivia(){
+    noteText.classList.add('fade-out');
+    setTimeout(() => {
+      idx += 1;
+      if (idx >= trivia.length){
+        idx = 0;
+        shuffle(trivia);
+      }
+      renderTrivia();
+      noteText.classList.remove('fade-out');
+      noteText.classList.add('fade-in');
+      restartProgress();
+      setTimeout(() => noteText.classList.remove('fade-in'), 450);
+    }, 350);
+  }
+
+  setInterval(nextTrivia, 20000);
+</script>
+
+</body>
+</html>
